@@ -104,6 +104,31 @@ public class ActionHandler {
         }
     }
 
+    /**
+     * Core logic for transferring money, decoupled from the console.
+     * This can be called by GUI components.
+     */
+    public static void transferFunds(Customer sender, Customer recipient, double amount) throws InvalidAmountException, InsufficientFundsException {
+        if (amount <= 0) {
+            throw new InvalidAmountException("Transfer amount must be a positive number.");
+        }
+        if (sender.getAccount().getAccountId().equals(recipient.getAccount().getAccountId())) {
+            throw new InvalidAmountException("Sender and recipient cannot be the same account.");
+        }
+
+        sender.getAccount().withdraw(amount);
+        try {
+            recipient.getAccount().deposit(amount);
+        } catch (InvalidAmountException e) {
+            // Rollback: Refund the sender if deposit fails.
+            sender.getAccount().deposit(amount);
+            throw new InsufficientFundsException("Transaction failed: Could not deposit to recipient. Your account has been refunded.");
+        }
+
+        sender.addTransaction(new Transaction("Transfer", amount, "Transferred to " + recipient.getName()));
+        recipient.addTransaction(new Transaction("Deposit", amount, "Received from " + sender.getName()));
+    }
+
     public static void sendMoney(Customer sender, Scanner sc, List<Customer> customers) {
         try {
             System.out.print("Enter recipient's Account Number: ");
@@ -115,25 +140,11 @@ public class ActionHandler {
             Customer recipient = findCustomerByAccountNumber(recipientAccNumber, customers);
             System.out.print("Enter amount to send: ");
             double amount = Double.parseDouble(sc.nextLine());
-             if (amount <= 0) {
-                System.out.println("Transfer amount must be a positive number.");
-                return;
-            }
-            
-            sender.getAccount().withdraw(amount);
-            try {
-                recipient.getAccount().deposit(amount);
-            } catch (InvalidAmountException depositException) {
-                sender.getAccount().deposit(amount); 
-                System.out.println("Transaction failed: Could not deposit to recipient. Your account has been refunded.");
-                return;
-            }
 
-            String senderDesc = "Transferred to " + recipient.getName() + " (Acc: " + recipientAccNumber + ")";
-            sender.addTransaction(new Transaction("Transfer", amount, senderDesc));
-            String recipientDesc = "Received from " + sender.getName() + " (Acc: " + sender.getAccount().getAccountId() + ")";
-            recipient.addTransaction(new Transaction("Deposit", amount, recipientDesc));
-            
+            // Call the reusable core logic
+            transferFunds(sender, recipient, amount);
+
+            // Save data after successful operation
             DataManager.saveCustomers(customers);
             System.out.println("Successfully sent " + String.format("%.2f", amount) + " to " + recipient.getName());
         } catch (NumberFormatException e) {
@@ -528,4 +539,3 @@ public class ActionHandler {
         System.out.println("Updated customer list saved successfully.");
     }
 }
-

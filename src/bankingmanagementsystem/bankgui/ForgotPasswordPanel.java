@@ -75,12 +75,9 @@ public class ForgotPasswordPanel extends JPanel {
         gbc.gridx = 0; gbc.gridy = 1;
         panel.add(new JLabel("Security Question:"), gbc);
         gbc.gridx = 1; gbc.gridy = 1;
-        JTextArea questionArea = new JTextArea(3, 15);
-        questionArea.setEditable(false);
-        questionArea.setLineWrap(true);
-        questionArea.setWrapStyleWord(true);
-        panel.add(new JScrollPane(questionArea), gbc);
-
+        JComboBox<String> questionBox = new JComboBox<>(PasswordResetManager.SECURITY_QUESTIONS);
+        questionBox.setPrototypeDisplayValue("What is the name of your best friend from childhood?");
+        panel.add(questionBox, gbc);
         gbc.gridx = 0; gbc.gridy = 2;
         panel.add(new JLabel("Your Answer:"), gbc);
         gbc.gridx = 1; gbc.gridy = 2;
@@ -104,11 +101,25 @@ public class ForgotPasswordPanel extends JPanel {
             try {
                 Customer customer = findCustomerByAccountNumber(accountNum);
                 
-                if (customer.getSecurityQuestion() == null || customer.getSecurityAnswer() == null) {
-                    JOptionPane.showMessageDialog(this, "Security question not set. Please contact admin.", "Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
+                // If security question is not set, allow user to set it now.
+                if (customer.getSecurityQuestion() == null) {
+                    String selectedQuestion = (String) questionBox.getSelectedItem();
+                    String answer = answerField.getText().trim();
+                    String newPassword = new String(newPasswordField.getPassword()).trim();
 
+                    if (answer.isEmpty() || newPassword.isEmpty()) {
+                        JOptionPane.showMessageDialog(this, "Please provide an answer and a new password.", "Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                    customer.setSecurityQuestion(selectedQuestion);
+                    customer.setSecurityAnswer(answer);
+                    PasswordResetManager.resetCustomerPassword(customer, newPassword);
+                    DataManager.saveCustomers(mainApp.getCustomers());
+                    JOptionPane.showMessageDialog(this, "Security question set and password reset successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                    mainApp.showLoginPanel();
+                    return; 
+                }
+                
                 String providedAnswer = answerField.getText().trim();
                 if (!PasswordResetManager.verifyCustomerSecurityAnswer(customer, providedAnswer)) {
                     JOptionPane.showMessageDialog(this, "Security answer is incorrect.", "Error", JOptionPane.ERROR_MESSAGE);
@@ -146,13 +157,15 @@ public class ForgotPasswordPanel extends JPanel {
             if (!accountNum.isEmpty()) {
                 try {
                     Customer customer = findCustomerByAccountNumber(accountNum);
-                    if (customer.getSecurityQuestion() != null) {
-                        questionArea.setText(customer.getSecurityQuestion());
+                    if (customer.getSecurityQuestion() == null) {
+                        questionBox.setEnabled(true); // Allow selection if not set
+                        questionBox.setSelectedIndex(0);
                     } else {
-                        questionArea.setText("No security question set.");
+                        questionBox.setSelectedItem(customer.getSecurityQuestion());
+                        questionBox.setEnabled(false); // Lock the box if question is already set
                     }
                 } catch (AccountNotFoundException ex) {
-                    questionArea.setText("Account not found.");
+                    questionBox.setEnabled(true);
                 }
             }
         });
@@ -175,12 +188,10 @@ public class ForgotPasswordPanel extends JPanel {
         gbc.gridx = 0; gbc.gridy = 1;
         panel.add(new JLabel("Security Question:"), gbc);
         gbc.gridx = 1; gbc.gridy = 1;
-        JTextArea questionArea = new JTextArea(3, 15);
-        questionArea.setEditable(false);
-        questionArea.setLineWrap(true);
-        questionArea.setWrapStyleWord(true);
-        panel.add(new JScrollPane(questionArea), gbc);
-
+        JComboBox<String> questionBox = new JComboBox<>(PasswordResetManager.SECURITY_QUESTIONS);
+        questionBox.setPrototypeDisplayValue("What is the name of your best friend from childhood?");
+        panel.add(questionBox, gbc);
+        
         gbc.gridx = 0; gbc.gridy = 2;
         panel.add(new JLabel("Your Answer:"), gbc);
         gbc.gridx = 1; gbc.gridy = 2;
@@ -207,8 +218,22 @@ public class ForgotPasswordPanel extends JPanel {
                 return;
             }
 
-            if (admin.getSecurityQuestion() == null || admin.getSecurityAnswer() == null) {
-                JOptionPane.showMessageDialog(this, "Security question not set. Please contact system administrator.", "Error", JOptionPane.ERROR_MESSAGE);
+            // If security question is not set, allow admin to set it now.
+            if (admin.getSecurityQuestion() == null) {
+                String selectedQuestion = (String) questionBox.getSelectedItem();
+                String answer = answerField.getText().trim();
+                String newPassword = new String(newPasswordField.getPassword()).trim();
+
+                if (answer.isEmpty() || newPassword.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Please provide an answer and a new password.", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                admin.setSecurityQuestion(selectedQuestion);
+                admin.setSecurityAnswer(answer);
+                PasswordResetManager.resetAdminPassword(admin, newPassword);
+                DataManager.saveAdmin(admin);
+                JOptionPane.showMessageDialog(this, "Security question set and password reset successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                mainApp.showLoginPanel();
                 return;
             }
 
@@ -242,12 +267,17 @@ public class ForgotPasswordPanel extends JPanel {
         // Update question when admin ID is entered
         adminIdField.addActionListener(e -> {
             Admin admin = mainApp.getAdmin();
-            if (admin.getAdminId().equals(adminIdField.getText().trim())) {
-                if (admin.getSecurityQuestion() != null) {
-                    questionArea.setText(admin.getSecurityQuestion());
+            String adminId = adminIdField.getText().trim();
+            if (admin.getAdminId().equals(adminId)) {
+                if (admin.getSecurityQuestion() == null) {
+                    questionBox.setEnabled(true); // Allow selection if not set
+                    questionBox.setSelectedIndex(0);
                 } else {
-                    questionArea.setText("No security question set.");
+                    questionBox.setSelectedItem(admin.getSecurityQuestion());
+                    questionBox.setEnabled(false); // Lock the box if question is already set
                 }
+            } else {
+                questionBox.setEnabled(true);
             }
         });
 

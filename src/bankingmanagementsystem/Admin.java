@@ -48,7 +48,10 @@ public class Admin implements Serializable {
         this.securityAnswer = securityAnswer;
     }
 
-    public void setPassword(String password) {
+    /**
+     * Package-private to restrict password changes to controlled classes like PasswordResetManager.
+     */
+    void setPassword(String password) {
         this.password = password;
     }
 
@@ -70,4 +73,3 @@ public class Admin implements Serializable {
         }
     }
 }
-

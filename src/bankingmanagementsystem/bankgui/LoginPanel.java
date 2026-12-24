@@ -210,10 +210,12 @@ public class LoginPanel extends JPanel {
         accField.addActionListener(e -> {
             String acc = accField.getText().trim();
             if (acc.isEmpty()) return;
+            
             Customer found = mainApp.getCustomers().stream().filter(c -> c.getAccount().getAccountId().equals(acc)).findFirst().orElse(null);
+            
             if (found == null) {
-                questionBox.setEnabled(false);
                 JOptionPane.showMessageDialog(dialog, "Account not found.", "Error", JOptionPane.ERROR_MESSAGE);
+                questionBox.setEnabled(true); // Re-enable for another attempt
                 return;
             }
             if (found.getSecurityQuestion() == null) {
@@ -313,7 +315,13 @@ public class LoginPanel extends JPanel {
             String id = idField.getText().trim();
             if (id.isEmpty()) return;
             Admin admin = mainApp.getAdmin();
-            if (!admin.getAdminId().equals(id)) { questionBox.setEnabled(false); JOptionPane.showMessageDialog(dialog, "Admin ID not found.", "Error", JOptionPane.ERROR_MESSAGE); return; }
+            
+            if (!admin.getAdminId().equals(id)) { 
+                JOptionPane.showMessageDialog(dialog, "Admin ID not found.", "Error", JOptionPane.ERROR_MESSAGE);
+                questionBox.setEnabled(true); // Re-enable for another attempt
+                return; 
+            }
+
             if (admin.getSecurityQuestion() == null) {
                 questionBox.setSelectedIndex(0);
                 questionBox.setEnabled(true);

@@ -3,19 +3,20 @@ package bankingmanagementsystem;
 import bankingmanagementsystem.exceptions.InsufficientFundsException;
 import bankingmanagementsystem.exceptions.InvalidAmountException;
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 public class Account implements IAccount, Serializable {
     private static final long serialVersionUID = 1L;
     private String accountId;
-    private double balance;
+    private BigDecimal balance;
     private String accountType;  // <-- Missing getter caused error
-    private double minBalance;
+    private BigDecimal minBalance;
 
     public Account(String accountId, String accountType, double minBalance) {
         this.accountId = accountId;
         this.accountType = accountType;
-        this.minBalance = minBalance;
-        this.balance = 0.0;
+        this.minBalance = BigDecimal.valueOf(minBalance);
+        this.balance = BigDecimal.ZERO;
     }
 
     @Override
@@ -23,7 +24,7 @@ public class Account implements IAccount, Serializable {
         if (amount <= 0) {
             throw new InvalidAmountException("Deposit amount must be positive.");
         }
-        balance += amount;
+        balance = balance.add(BigDecimal.valueOf(amount));
     }
 
     @Override
@@ -31,15 +32,16 @@ public class Account implements IAccount, Serializable {
         if (amount <= 0) {
             throw new InvalidAmountException("Withdrawal amount must be positive.");
         }
-        if ((balance - amount) < minBalance) {
-            throw new InsufficientFundsException("Insufficient balance. Minimum balance of " + minBalance + " must be maintained.");
+        BigDecimal withdrawalAmount = BigDecimal.valueOf(amount);
+        if (balance.subtract(withdrawalAmount).compareTo(minBalance) < 0) {
+            throw new InsufficientFundsException("Insufficient balance. Minimum balance of " + minBalance.doubleValue() + " must be maintained.");
         }
-        balance -= amount;
+        balance = balance.subtract(withdrawalAmount);
     }
 
     @Override
     public double getBalance() {
-        return balance;
+        return balance.doubleValue();
     }
 
     public String getAccountId() {
@@ -52,7 +54,7 @@ public class Account implements IAccount, Serializable {
     }
 
     public double getMinBalance() {
-        return minBalance;
+        return minBalance.doubleValue();
     }
 
     @Override
@@ -63,7 +65,7 @@ public class Account implements IAccount, Serializable {
                 "  Account Type: %s\n" +
                 "  Balance: %.2f\n" +
                 "  Minimum Balance Required: %.2f",
-                accountId, accountType, balance, minBalance
+                accountId, accountType, balance.doubleValue(), minBalance.doubleValue()
         );
     }
 }
